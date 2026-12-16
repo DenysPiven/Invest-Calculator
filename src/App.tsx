@@ -1959,6 +1959,10 @@ export default function App() {
           nameOf={nameOf}
           color={seriesColor}
         />
+
+        <a className="more-projects" href="https://denyspiven.github.io/Side-Projects/">
+          More projects
+        </a>
       </div>
     </div>
   )
