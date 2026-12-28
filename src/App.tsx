@@ -1,4 +1,4 @@
-import Analytics from './Analytics'
+import Analytics from './AnalyticsPanel'
 import { truncateChart } from './analytics'
 import {
   useCallback,
@@ -31,6 +31,7 @@ import {
   saveStore,
   setActive,
   updateDraftPositions,
+  updateFees,
   updatePortfolioChart,
   updateSavedPositions,
   upsertUpload,
@@ -52,6 +53,7 @@ type Buy = {
 
 const DEFAULT_LABELS = CHART_LABELS
 const THEME_KEY = 'ic-theme'
+const FEES_KEY = 'ic-show-fees'
 
 /** Chart / export palettes — keep in sync with index.css theme tokens */
 const CHART_UI_BY_THEME = {
@@ -63,6 +65,7 @@ const CHART_UI_BY_THEME = {
     zero: '#5c6b7e',
     chip: '#18212c',
     markerStroke: '#0e141c',
+    fees: '#f472b6',
   },
   light: {
     bg: '#f7f3ea',
@@ -72,6 +75,7 @@ const CHART_UI_BY_THEME = {
     zero: '#888888',
     chip: '#ffffff',
     markerStroke: '#ffffff',
+    fees: '#be185d',
   },
 } as const
 
@@ -83,6 +87,14 @@ function readStoredTheme(): UiTheme {
     /* ignore */
   }
   return 'dark'
+}
+
+function readShowFees(): boolean {
+  try {
+    return localStorage.getItem(FEES_KEY) === '1'
+  } catch {
+    return false
+  }
 }
 
 /** Factory layout for the synthetic Classic demo (not a real portfolio). */
@@ -333,6 +345,7 @@ export default function App() {
   const [showLabels, setShowLabels] = useState(true)
   const [incognito, setIncognito] = useState(false)
   const [theme, setTheme] = useState<UiTheme>(() => readStoredTheme())
+  const [showFees, setShowFees] = useState(readShowFees)
   const [saveFlash, setSaveFlash] = useState(false)
   /** Time-machine cursor: index into data.dates; null = today. */
   const [cursor, setCursor] = useState<number | null>(null)
@@ -670,6 +683,31 @@ export default function App() {
     }
   }
 
+  const feesEur = store.items.find((i) => i.id === store.activeId)?.feesEur
+  /** Break-even level once funding costs are counted; null = not drawn. */
+  const feeLine = showFees && feesEur != null && feesEur > 0 ? feesEur : null
+
+  const toggleFees = () => {
+    const next = !showFees
+    setShowFees(next)
+    try {
+      localStorage.setItem(FEES_KEY, next ? '1' : '0')
+    } catch {
+      /* ignore */
+    }
+  }
+
+  const onFeesChange = (raw: string) => {
+    const v = Number(raw)
+    commitStore(
+      updateFees(
+        storeRef.current,
+        storeRef.current.activeId,
+        raw !== '' && Number.isFinite(v) && v >= 0 ? v : undefined,
+      ),
+    )
+  }
+
   const scales = useMemo(() => {
     if (!data) return null
     const keys = seriesKeys(data)
@@ -694,6 +732,7 @@ export default function App() {
           ...buys.filter((b) => inWin(b.lx)).map((b) => b.ly),
           ...divLabels.filter((d) => inWin(d.lx)).map((d) => d.ly),
           0,
+          feeLine ?? 0,
         ]
       : [
           ...Object.values(data.series).flat(),
@@ -701,6 +740,7 @@ export default function App() {
           ...divLabels.map((d) => d.ly),
           ...endYs,
           0,
+          feeLine ?? 0,
         ]
     const rawMin = Math.min(...allY)
     const rawMax = Math.max(...allY)
@@ -721,7 +761,7 @@ export default function App() {
       yScale,
       keys,
     }
-  }, [data, buys, divLabels, win])
+  }, [data, buys, divLabels, win, feeLine])
 
   const clientToSvg = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current
@@ -1183,7 +1223,12 @@ export default function App() {
           : `${nameOf(sym)} ${fmtEnd(val)}`
       return { sym, val, text }
     })
-  const endW = endLabels.reduce((m, l) => Math.max(m, l.text.length * 7.6), 0)
+  const feeText =
+    feeLine == null ? '' : incognito ? 'Fees' : `Fees ${fmtEur(feeLine)}`
+  const endW = [...endLabels.map((l) => l.text), feeText].reduce(
+    (m, t) => Math.max(m, t.length * 7.6),
+    0,
+  )
   const svgW = Math.max(W, Math.ceil(endX + endW + 16))
 
   // Time ticks for the visible window: months, weeks or days.
@@ -1392,6 +1437,32 @@ export default function App() {
               {nameOf(sym)}
             </button>
           ))}
+          <button
+            type="button"
+            className={`toggle${showFees ? ' on' : ''}`}
+            style={{ '--c': chartUi.fees } as CSSProperties}
+            title="Break-even line: TOTAL has to rise above it to cover funding fees"
+            onClick={toggleFees}
+            aria-pressed={showFees}
+          >
+            <span className="swatch dashed" />
+            Fees
+          </button>
+          {showFees && !incognito && (
+            <label className="fees-input">
+              €
+              <input
+                type="number"
+                inputMode="decimal"
+                min={0}
+                step="any"
+                placeholder="amount"
+                aria-label="Total fees in EUR"
+                value={feesEur ?? ''}
+                onChange={(e) => onFeesChange(e.target.value)}
+              />
+            </label>
+          )}
           <div className="switch-group">
             <label className="switch" title="Buy labels on the chart">
               <input
@@ -1522,6 +1593,17 @@ export default function App() {
               strokeWidth={1}
               strokeDasharray="4 3"
             />
+            {feeLine != null && (
+              <line
+                x1={M.left}
+                x2={M.left + PLOT_W}
+                y1={yScale(feeLine)}
+                y2={yScale(feeLine)}
+                stroke={chartUi.fees}
+                strokeWidth={1.8}
+                strokeDasharray="7 4"
+              />
+            )}
 
             <g clipPath="url(#plot-clip)">
             {/* Drag to pan when zoomed, pinch / Ctrl+scroll / double-click to zoom. */}
@@ -1849,6 +1931,18 @@ export default function App() {
                   </text>
                 )
               })}
+
+            {feeLine != null && (
+              <text
+                x={endX}
+                y={yScale(feeLine) + 4}
+                fontSize={12}
+                fontWeight={700}
+                fill={chartUi.fees}
+              >
+                {feeText}
+              </text>
+            )}
 
             {visible.TOTAL !== false &&
               visible.ALL_VOO !== false &&

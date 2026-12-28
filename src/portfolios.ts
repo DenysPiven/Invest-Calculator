@@ -20,6 +20,8 @@ export type StoredPortfolio = {
   chart?: ChartData
   /** Original Activity Statement CSV — needed to rebuild to today. */
   csvText?: string
+  /** Total cost of funding the account (transfer fees + FX loss), in EUR. */
+  feesEur?: number
 }
 
 export type PortfolioStore = {
@@ -90,6 +92,7 @@ export function ensureClassic(
         ? existing!.positions
         : meta.positions,
     draftPositions: sameDemo ? existing?.draftPositions : undefined,
+    feesEur: existing?.feesEur,
   }
   const others = store.items.filter((i) => i.id !== CLASSIC_ID)
   return {
@@ -142,6 +145,8 @@ export function upsertUpload(
     }
   }
 
+  // A newer statement of the same account keeps the entered fees.
+  const current = store.items.find((i) => i.id === store.activeId)
   const id = `upload-${Date.now().toString(36)}`
   const item: StoredPortfolio = {
     id,
@@ -155,6 +160,7 @@ export function upsertUpload(
     draftPositions: input.positions,
     chart: input.chart,
     csvText: input.csvText,
+    feesEur: current?.kind === 'upload' ? current.feesEur : undefined,
   }
   return {
     store: {
@@ -229,6 +235,17 @@ export function updateDraftPositions(
     items: store.items.map((i) =>
       i.id === id ? { ...i, draftPositions } : i,
     ),
+  }
+}
+
+export function updateFees(
+  store: PortfolioStore,
+  id: string,
+  feesEur: number | undefined,
+): PortfolioStore {
+  return {
+    ...store,
+    items: store.items.map((i) => (i.id === id ? { ...i, feesEur } : i)),
   }
 }
 

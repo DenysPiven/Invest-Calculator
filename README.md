@@ -6,6 +6,7 @@ Portfolio earnings chart in the browser:
 - Keep a synthetic **Classic (demo)** chart plus your private uploads in a left sidebar (uploads stay in browser `localStorage` only; download icon to get the original CSV back, trash to delete)
 - Drag buy-point labels (saved per portfolio)
 - Toggle series (including **if all → VOO** — same cash, all into VOO)
+- **Fees** — dashed break-even line at the amount you enter (transfer fees + FX loss), saved per portfolio in the browser; TOTAL has to rise above it
 - **Refresh to today** — rebuild active portfolio with latest prices through today
 - Export PNG
 

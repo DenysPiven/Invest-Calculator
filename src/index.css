@@ -433,6 +433,34 @@ button:disabled {
   height: 4px;
 }
 
+.toggle .swatch.dashed {
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--c) 0 4px,
+    transparent 4px 6px
+  );
+}
+
+.fees-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-soft);
+}
+
+.fees-input input {
+  width: 96px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-panel);
+  color: var(--text);
+  /* 16px keeps iOS from zooming on focus. */
+  font: inherit;
+  font-size: 16px;
+}
+
 .stage {
   background: var(--bg-stage);
   border: 1px solid var(--border);
