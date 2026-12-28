@@ -641,6 +641,21 @@ export default function App() {
     }
   }
 
+  const onDownloadPortfolio = (item: StoredPortfolio) => {
+    if (!item.csvText) {
+      setStatusMsg('Re-upload this CSV once — then it can be downloaded from here.')
+      return
+    }
+    const url = URL.createObjectURL(
+      new Blob([item.csvText], { type: 'text/csv;charset=utf-8' }),
+    )
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${item.name.replace(/[\\/:*?"<>|]/g, '_')}.csv`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   const onDeletePortfolio = (id: string) => {
     if (id === CLASSIC_ID) return
     const item = storeRef.current.items.find((i) => i.id === id)
@@ -1250,33 +1265,58 @@ export default function App() {
                   </span>
                 </button>
                 {item.kind === 'upload' ? (
-                  <button
-                    type="button"
-                    className="portfolio-delete"
-                    title={`Delete ${item.name}`}
-                    aria-label={`Delete ${item.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onDeletePortfolio(item.id)
-                    }}
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden
+                  <div className="portfolio-actions">
+                    <button
+                      type="button"
+                      className="portfolio-download"
+                      title={`Download ${item.name}`}
+                      aria-label={`Download ${item.name}`}
+                      onClick={() => onDownloadPortfolio(item)}
                     >
-                      <path d="M3 6h18" />
-                      <path d="M8 6V4h8v2" />
-                      <path d="M19 6l-1 14H6L5 6" />
-                      <path d="M10 11v6M14 11v6" />
-                    </svg>
-                  </button>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="M12 4v11" />
+                        <path d="M7 10l5 5 5-5" />
+                        <path d="M5 20h14" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      className="portfolio-delete"
+                      title={`Delete ${item.name}`}
+                      aria-label={`Delete ${item.name}`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onDeletePortfolio(item.id)
+                      }}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 11v6M14 11v6" />
+                      </svg>
+                    </button>
+                  </div>
                 ) : (
                   <span className="portfolio-badge" title="Built-in demo">
                     demo

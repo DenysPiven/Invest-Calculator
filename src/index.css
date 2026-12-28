@@ -156,7 +156,7 @@ body {
 
 .portfolio-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-columns: minmax(0, 1fr) minmax(32px, auto);
   gap: 4px;
   align-items: center;
   border-radius: 9px;
@@ -205,6 +205,11 @@ body {
   color: var(--text-muted);
 }
 
+.portfolio-actions {
+  display: flex;
+}
+
+.portfolio-download,
 .portfolio-delete {
   width: 32px;
   height: 32px;
@@ -216,6 +221,12 @@ body {
   background: transparent;
   color: var(--text-soft);
   border-radius: 8px;
+}
+
+.portfolio-download:hover {
+  color: var(--text);
+  background: var(--bg-panel-hover);
+  border-color: transparent;
 }
 
 .portfolio-delete:hover {
